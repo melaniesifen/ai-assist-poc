@@ -47,6 +47,22 @@ npm install
 
 ## Run
 
+One-command local run:
+
+```sh
+scripts/run-poc.sh
+```
+
+The script starts the backend and frontend, waits until both respond, and opens
+`http://localhost:5179` in Firefox. Press `Ctrl+C` in that terminal to stop both
+servers.
+
+To start without opening Firefox:
+
+```sh
+scripts/run-poc.sh --no-open
+```
+
 Run the backend and frontend in separate terminals from the repo root.
 
 Terminal 1, backend API:
