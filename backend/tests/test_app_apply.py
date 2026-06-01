@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from ai_assist_poc import app as app_module
 from ai_assist_poc.actions import ActionStore, create_action_from_proposal
 from ai_assist_poc.google_docs import build_replace_requests, extract_google_doc_context
+from ai_assist_poc.google_oauth import _allow_local_http_oauth
 
 
 class FakeDocsClient:
@@ -92,3 +93,12 @@ class AppApplyTests(TestCase):
         body = response.json()["action"]
         self.assertEqual(body["status"], "CONFLICTED")
         self.assertEqual(body["conflict_code"], "TARGET_HASH_MISMATCH")
+
+
+class GoogleOAuthLocalTransportTests(TestCase):
+    def test_allows_localhost_http_redirect_for_local_poc(self):
+        _allow_local_http_oauth("http://localhost:8787/auth/google/callback")
+
+        import os
+
+        self.assertEqual(os.environ["OAUTHLIB_INSECURE_TRANSPORT"], "1")

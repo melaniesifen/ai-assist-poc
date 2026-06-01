@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from .config import Settings
@@ -25,6 +27,7 @@ class GoogleOAuthManager:
 
     def start(self) -> str:
         self._assert_configured()
+        _allow_local_http_oauth(self._settings.google_redirect_uri)
         from google_auth_oauthlib.flow import Flow
 
         state = uuid4().hex
@@ -55,7 +58,11 @@ class GoogleOAuthManager:
         if session is None:
             raise ValueError("OAUTH_STATE_INVALID")
         flow = session.flow
-        flow.fetch_token(authorization_response=authorization_response)
+        _allow_local_http_oauth(self._settings.google_redirect_uri)
+        try:
+            flow.fetch_token(authorization_response=authorization_response)
+        except Exception as error:
+            raise ValueError("OAUTH_TOKEN_EXCHANGE_FAILED") from error
         self._credentials = flow.credentials
 
     def credentials(self) -> object:
@@ -66,3 +73,9 @@ class GoogleOAuthManager:
     def _assert_configured(self) -> None:
         if not self._settings.google_client_id or not self._settings.google_client_secret:
             raise ValueError("GOOGLE_OAUTH_NOT_CONFIGURED")
+
+
+def _allow_local_http_oauth(redirect_uri: str) -> None:
+    parsed = urlparse(redirect_uri)
+    if parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}:
+        os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
