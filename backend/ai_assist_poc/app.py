@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
@@ -15,6 +17,7 @@ from .text_utils import TextTargetError
 settings = get_settings()
 oauth = GoogleOAuthManager(settings)
 actions = ActionStore()
+logger = logging.getLogger("ai_assist_poc")
 
 app = FastAPI(title="AI Assist POC", version="0.1.0")
 app.add_middleware(
@@ -150,6 +153,14 @@ def _get_document_or_error(document_id: str, *, client: GoogleDocsClient | None 
     try:
         return (client or _docs_client()).get_document(document_id)
     except Exception as error:
+        status = getattr(error, "status_code", getattr(getattr(error, "resp", None), "status", None))
+        reason = getattr(error, "reason", None)
+        logger.warning(
+            "Google document read failed: errorClass=%s status=%s reason=%s",
+            error.__class__.__name__,
+            status,
+            reason,
+        )
         raise _dependency_error("GOOGLE_DOC_READ_FAILED") from error
 
 
