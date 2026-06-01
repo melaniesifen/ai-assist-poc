@@ -27,7 +27,7 @@ http://localhost:8787/auth/google/callback
 
 This is a test application. If Google shows `Error 403: access_denied` because
 the app has not completed verification, the signed-in account must be added as a
-test user. Contact `melanie.sifen@gmail.com` to request tester access.
+test user. Contact the repo author to request tester access.
 
 Install backend dependencies:
 
