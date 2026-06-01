@@ -57,6 +57,13 @@ The script starts the backend and frontend, waits until both respond, and opens
 `http://localhost:5179` in Firefox. Press `Ctrl+C` in that terminal to stop both
 servers.
 
+If the terminal is closed or a process is left behind, stop both default POC
+ports with:
+
+```sh
+scripts/stop-poc.sh
+```
+
 To start without opening Firefox:
 
 ```sh
