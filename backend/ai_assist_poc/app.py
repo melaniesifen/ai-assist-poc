@@ -68,13 +68,13 @@ def google_callback(request: Request, state: str) -> RedirectResponse:
 
 @app.post("/documents/read")
 def read_document(input_: DocumentReadRequest) -> dict:
-    context = _docs_client().get_document(input_.documentId)
+    context = _get_document_or_error(input_.documentId)
     return _public_context(context)
 
 
 @app.post("/assistant/propose")
 def propose(input_: ProposalRequest) -> dict:
-    context = _docs_client().get_document(input_.documentId)
+    context = _get_document_or_error(input_.documentId)
     try:
         proposal = OpenAIProposalClient(settings).propose_replacement(
             document_text=context.text,
@@ -122,7 +122,7 @@ def apply_action(action_id: str, input_: ApplyRequest) -> dict:
         raise _conflict("ACTION_NOT_APPROVED", "Action must be approved before apply")
 
     client = _docs_client()
-    latest = client.get_document(action.document_id)
+    latest = _get_document_or_error(action.document_id, client=client)
     try:
         client.apply_replace(
             latest,
@@ -144,6 +144,13 @@ def _docs_client() -> GoogleDocsClient:
         return GoogleDocsClient(oauth.credentials())
     except ValueError as error:
         raise _bad_request(str(error)) from error
+
+
+def _get_document_or_error(document_id: str, *, client: GoogleDocsClient | None = None):
+    try:
+        return (client or _docs_client()).get_document(document_id)
+    except Exception as error:
+        raise _dependency_error("GOOGLE_DOC_READ_FAILED") from error
 
 
 def _public_context(context) -> dict:
@@ -173,3 +180,7 @@ def _bad_request(code: str) -> HTTPException:
 
 def _conflict(code: str, message: str) -> HTTPException:
     return HTTPException(status_code=409, detail={"code": code, "message": message})
+
+
+def _dependency_error(code: str) -> HTTPException:
+    return HTTPException(status_code=502, detail={"code": code})

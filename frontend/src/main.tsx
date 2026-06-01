@@ -193,12 +193,17 @@ function App() {
 }
 
 async function post(path: string, body: unknown) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await response.json();
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  } catch (error) {
+    throw new Error(`Cannot reach backend at ${API_BASE}`);
+  }
+  const data = await response.json().catch(() => null);
   if (!response.ok) {
     throw new Error(data?.detail?.code ?? data?.detail?.message ?? response.statusText);
   }

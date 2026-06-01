@@ -37,6 +37,11 @@ class FakeDocsClient:
         return {"ok": True}
 
 
+class FailingDocsClient:
+    def get_document(self, document_id):
+        raise RuntimeError("provider failure")
+
+
 class AppApplyTests(TestCase):
     def setUp(self):
         self.original_actions = app_module.actions
@@ -93,6 +98,14 @@ class AppApplyTests(TestCase):
         body = response.json()["action"]
         self.assertEqual(body["status"], "CONFLICTED")
         self.assertEqual(body["conflict_code"], "TARGET_HASH_MISMATCH")
+
+    def test_document_read_failures_return_safe_dependency_error(self):
+        app_module._docs_client = lambda: FailingDocsClient()
+
+        response = self.client.post("/documents/read", json={"documentId": "doc-1"})
+
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()["detail"]["code"], "GOOGLE_DOC_READ_FAILED")
 
 
 class GoogleOAuthLocalTransportTests(TestCase):
